@@ -173,7 +173,7 @@ Yes. LUTviewer is free and open source under the MIT license. No accounts, no su
 <details>
 <summary><b>Where are my LUTs stored?</b></summary>
 
-LUTs you add are copied to `~/Library/Application Support/LUTviewer/LUTs`, so your library keeps working even if you move or delete the originals. Open it from **File → Show LUT Library in Finder**. Removing a LUT in the app moves its copy to the Trash.
+LUTs you add are copied to `~/Library/Application Support/LUTviewer/LUTs`, so your library keeps working even if you move or delete the originals. Open it from **File → Show LUT Library in Finder**. Removing a LUT in the app moves its copy to the Trash. To start over, use **File → Remove All LUTs…** (or the trash button next to Search). You'll be asked to confirm, and LUTviewer's copies go to the Trash in one folder, so it can be undone.
 </details>
 
 <details>

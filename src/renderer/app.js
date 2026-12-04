@@ -519,6 +519,8 @@ function bindControls() {
   });
   $('search').addEventListener('input', (e) => { state.search = e.target.value; buildGrid(); });
   $('btnAddLuts').addEventListener('click', chooseLuts);
+  $('btnRemoveAll').addEventListener('click', removeAllLuts);
+  api.onMenu('remove-all', removeAllLuts);
   $('btnAddLuts2').addEventListener('click', chooseLuts);
   $('btnOpen').addEventListener('click', chooseMedia);
   $('btnPin').addEventListener('click', async () => {
@@ -762,6 +764,19 @@ async function importLuts(paths) {
   } finally {
     busy(null);
   }
+}
+
+// Clear the whole library (the main process asks for confirmation first).
+async function removeAllLuts() {
+  if (!state.luts.length) { toast('Your LUT library is already empty.'); return; }
+  const r = await api.library.removeAll();
+  if (!r || r.cancelled || !r.removed) return;
+  for (const l of state.luts) renderer.removeLut(l.id);
+  state.luts = [];
+  state.broken.clear();
+  buildGrid();
+  selectLut(null);
+  toast(`Removed ${r.removed} LUT${r.removed === 1 ? '' : 's'}. LUTviewer's copies are in the Trash if you need them back.`, 5000);
 }
 
 async function chooseLuts() {

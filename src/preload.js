@@ -15,6 +15,7 @@ contextBridge.exposeInMainWorld('lutviewer', {
     import: (paths) => ipcRenderer.invoke('library:import', paths),
     update: (id, patch) => ipcRenderer.invoke('library:update', id, patch),
     remove: (id) => ipcRenderer.invoke('library:remove', id),
+    removeAll: () => ipcRenderer.invoke('library:removeAll'),
     reveal: () => ipcRenderer.invoke('library:reveal'),
   },
   dialogs: {

@@ -423,6 +423,36 @@ function registerIpc() {
     await shell.trashItem(path.join(lutDir(), entry.file)).catch(() => {});
     return true;
   });
+  // Remove every LUT from the library after confirming. LUTviewer's stored copies
+  // go to the Trash in one move (as a dated folder), so this can be undone from
+  // Finder; the user's original files are never touched.
+  ipcMain.handle('library:removeAll', async () => {
+    const lib = getLibrary();
+    const n = lib.luts.length;
+    if (!n) return { removed: 0 };
+    const { response } = await dialog.showMessageBox(mainWin, {
+      type: 'warning',
+      buttons: [`Remove All ${n} LUTs`, 'Cancel'],
+      defaultId: 1,
+      cancelId: 1,
+      message: `Remove all ${n} LUT${n === 1 ? '' : 's'} from LUTviewer?`,
+      detail: 'LUTviewer’s copies of your LUTs will be moved to the Trash. Your original LUT files aren’t touched, so you can drag them back in any time.',
+    });
+    if (response !== 0) return { cancelled: true };
+    lib.luts = [];
+    saveLibrary();
+    const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
+    const trashName = path.join(dataDir(), `LUTviewer LUTs ${stamp}`);
+    try {
+      await fsp.rename(lutDir(), trashName);
+      await shell.trashItem(trashName);
+    } catch {
+      // Fall back to trashing files one by one if the folder couldn't be moved.
+      for (const f of await fsp.readdir(lutDir()).catch(() => [])) await shell.trashItem(path.join(lutDir(), f)).catch(() => {});
+    }
+    await fsp.mkdir(lutDir(), { recursive: true });
+    return { removed: n };
+  });
   ipcMain.handle('library:reveal', () => { fs.mkdirSync(lutDir(), { recursive: true }); shell.openPath(lutDir()); });
 
   ipcMain.handle('dialog:luts', async () => {
@@ -586,6 +616,7 @@ function buildMenu() {
         { label: 'Export LUT for Premiere / Final Cut…', accelerator: 'CmdOrCtrl+Shift+E', click: send('menu:bake') },
         { type: 'separator' },
         { label: 'Show LUT Library in Finder', click: () => { fs.mkdirSync(lutDir(), { recursive: true }); shell.openPath(lutDir()); } },
+        { label: 'Remove All LUTs…', click: send('menu:remove-all') },
         { type: 'separator' },
         { role: 'close' },
       ],
