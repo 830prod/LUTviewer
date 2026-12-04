@@ -86,9 +86,9 @@ main::-webkit-scrollbar { width: 8px; }
 main::-webkit-scrollbar-thumb { background: var(--ink-3); border-radius: 4px; }
 
 /* ---------- Viewer ---------- */
-.viewer { padding: 12px 12px 4px; }
+.viewer { flex: none; padding: 12px 12px 2px; }
 .stage {
-  position: relative; width: 100%; aspect-ratio: 16 / 9; max-height: 52vh;
+  position: relative; width: 100%; aspect-ratio: 16 / 9; max-height: var(--stage-max, 42vh); min-height: 90px;
   background: #000; border-radius: var(--radius); overflow: hidden;
   box-shadow: 0 0 0 1px var(--line);
 }
@@ -422,3 +422,27 @@ details.library #search { flex: 1; width: auto; }
   #btnTheme .i-sun { display: none; }
   #btnTheme .i-moon { display: block; }
 }
+
+/* ---------- Pinned preview, resizer, active badge, sticky search ---------- */
+.viewer-meta { display: flex; align-items: center; gap: 8px; padding: 2px 4px 0; min-height: 22px; }
+.viewer-meta .source-name { flex: 1; min-width: 0; padding: 0; }
+.active-badge {
+  flex: none; max-width: 60%; display: inline-flex; align-items: center; gap: 6px;
+  padding: 2px 9px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--ink-1);
+  color: var(--ice); font: inherit; font-size: 11px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.active-badge:hover { border-color: var(--steel); }
+.active-badge b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.active-badge span { color: var(--muted); font-variant-numeric: tabular-nums; flex: none; }
+.resizer {
+  flex: none; height: 12px; cursor: row-resize; display: grid; place-items: center;
+  border-bottom: 1px solid var(--line); -webkit-app-region: no-drag;
+}
+.resizer i { width: 40px; height: 4px; border-radius: 2px; background: var(--line-strong); transition: background .15s, width .15s; }
+.resizer:hover i, .resizer.dragging i { background: var(--steel); width: 56px; }
+body.resizing, body.resizing * { cursor: row-resize !important; -webkit-user-select: none; }
+details.library .lib-head {
+  position: sticky; top: 0; z-index: 6; margin: 8px -12px 8px; padding: 8px 12px;
+  background: var(--ink-0); box-shadow: 0 6px 8px -8px rgba(0, 0, 0, 0.35);
+}
+.card { scroll-margin-top: 58px; scroll-margin-bottom: 10px; }

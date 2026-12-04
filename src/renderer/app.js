@@ -222,7 +222,28 @@ function buildGrid() {
   $('lutCount').textContent = state.luts.length;
   $('libEmpty').hidden = state.luts.length > 0;
   markActive();
+  updateActiveBadge();
   queuePump();
+}
+
+// Small badge under the transport bar: the active LUT and its position in the
+// visible list, so you always know where you are while the library scrolls.
+function updateActiveBadge() {
+  const badge = $('activeBadge');
+  const entry = activeEntry();
+  const list = visibleLuts();
+  badge.hidden = !state.luts.length;
+  badge.textContent = '';
+  const name = document.createElement('b');
+  name.textContent = entry ? entry.name : 'No LUT';
+  badge.append(name);
+  if (entry) {
+    const i = list.findIndex((l) => l.id === entry.id);
+    const pos = document.createElement('span');
+    pos.textContent = i >= 0 ? `${i + 1} / ${list.length}` : 'hidden by filter';
+    badge.append(pos);
+  }
+  badge.title = entry ? `${entry.name}: jump to it in the library` : 'Camera conversion only';
 }
 
 function markActive() {
@@ -241,16 +262,34 @@ function selectLut(id, { scroll = false } = {}) {
   setSeg('lutInput', entry ? (entry.logInput ? 'log' : 'rec709') : null);
   for (const b of $('lutInput').children) b.disabled = !entry;
   markActive();
-  if (scroll) thumbs.get(id || '')?.card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  updateActiveBadge();
+  if (scroll) thumbs.get(id || '')?.card.scrollIntoView({ block: 'nearest', behavior: scroll === 'instant' ? 'instant' : 'smooth' });
   queueDraw();
   saveSettings({ activeId: id });
 }
 
+// Flat order: previous / next card (Shift + arrows, and ← →).
 function step(dir) {
   const order = navOrder();
   const i = order.indexOf(state.activeId);
   const next = order[(i + dir + order.length) % order.length];
-  selectLut(next, { scroll: true });
+  selectLut(next, { scroll: 'instant' });
+}
+
+// Grid order for ↑ ↓: the card in the next row up / down that sits closest to
+// the current column, read from the rendered positions. Falls back to the flat
+// order when the library is collapsed or the active card isn't in the grid.
+function stepGrid(dir) {
+  const cur = thumbs.get(state.activeId || '')?.card;
+  if (!cur || !cur.offsetParent) { step(dir); return; }
+  const cards = navOrder().map((id) => thumbs.get(id || '')?.card).filter((c) => c && c.offsetParent);
+  const top = cur.offsetTop, left = cur.offsetLeft;
+  const others = cards.filter((c) => (dir > 0 ? c.offsetTop > top + 2 : c.offsetTop < top - 2));
+  if (!others.length) return; // already on the first / last row
+  const rowTop = dir > 0 ? Math.min(...others.map((c) => c.offsetTop)) : Math.max(...others.map((c) => c.offsetTop));
+  const row = others.filter((c) => Math.abs(c.offsetTop - rowTop) <= 2);
+  const best = row.reduce((a, c) => (Math.abs(c.offsetLeft - left) < Math.abs(a.offsetLeft - left) ? c : a));
+  selectLut(best.dataset.id || null, { scroll: 'instant' });
 }
 
 async function updateEntry(id, patch) {
@@ -495,6 +534,41 @@ function bindControls() {
     refreshThumbs();
   });
 
+  // Badge: jump to the active LUT in the library.
+  $('activeBadge').addEventListener('click', () => {
+    const lib = $('library');
+    if (!lib.open) lib.open = true;
+    requestAnimationFrame(() => thumbs.get(state.activeId || '')?.card.scrollIntoView({ block: 'center', behavior: 'smooth' }));
+  });
+
+  // Drag the handle under the preview to trade preview size for library space.
+  const resizer = $('resizer');
+  const applyStageMax = (px) => {
+    if (px) document.documentElement.style.setProperty('--stage-max', `${px}px`);
+    else document.documentElement.style.removeProperty('--stage-max');
+  };
+  resizer.addEventListener('pointerdown', (e) => {
+    const startY = e.clientY;
+    const startH = $('stage').getBoundingClientRect().height;
+    resizer.setPointerCapture(e.pointerId);
+    resizer.classList.add('dragging');
+    document.body.classList.add('resizing');
+    const move = (ev) => {
+      const max = Math.max(140, innerHeight - 220);
+      applyStageMax(Math.round(Math.min(max, Math.max(90, startH + ev.clientY - startY))));
+    };
+    const up = () => {
+      resizer.removeEventListener('pointermove', move);
+      resizer.classList.remove('dragging');
+      document.body.classList.remove('resizing');
+      saveSettings({ stageMax: Math.round($('stage').getBoundingClientRect().height) });
+    };
+    resizer.addEventListener('pointermove', move);
+    resizer.addEventListener('pointerup', up, { once: true });
+  });
+  resizer.addEventListener('dblclick', () => { applyStageMax(null); saveSettings({ stageMax: null }); });
+  bindControls.applyStageMax = applyStageMax;
+
   // Split wipe
   $('btnSplit').addEventListener('click', () => toggleSplit());
   const stage = $('stage');
@@ -532,12 +606,20 @@ function toggleSplit(force) {
 // ---------- Keyboard ----------
 document.addEventListener('keydown', (e) => {
   const tag = document.activeElement && document.activeElement.tagName;
+  // ↑ ↓ still browse the grid while typing in Search.
+  if (document.activeElement === $('search') && (e.key === 'ArrowDown' || e.key === 'ArrowUp') && !e.metaKey && !e.ctrlKey) {
+    e.preventDefault();
+    stepGrid(e.key === 'ArrowDown' ? 1 : -1);
+    return;
+  }
   if (tag === 'INPUT' && document.activeElement.type !== 'range') return;
   if (tag === 'SELECT' || document.activeElement?.isContentEditable) return;
   if (e.metaKey || e.ctrlKey) return;
   switch (e.key) {
-    case 'ArrowDown': case 'ArrowRight': e.preventDefault(); step(1); break;
-    case 'ArrowUp': case 'ArrowLeft': e.preventDefault(); step(-1); break;
+    case 'ArrowRight': e.preventDefault(); step(1); break;
+    case 'ArrowLeft': e.preventDefault(); step(-1); break;
+    case 'ArrowDown': e.preventDefault(); if (e.shiftKey) step(1); else stepGrid(1); break;
+    case 'ArrowUp': e.preventDefault(); if (e.shiftKey) step(-1); else stepGrid(-1); break;
     case ' ': e.preventDefault(); togglePlay(); break;
     case 'f': case 'F': $('btnFav').click(); break;
     case 's': case 'S': toggleSplit(); break;
@@ -1331,6 +1413,7 @@ async function start() {
   $('exposure').value = state.exposure;
   $('exposureOut').textContent = (state.exposure > 0 ? '+' : '') + state.exposure.toFixed(1);
   bindAdjust(s.adjust);
+  if (s.stageMax) bindControls.applyStageMax(s.stageMax);
   $('fullRange').checked = state.fullRange;
   $('intensity').value = Math.round(state.intensity * 100);
   $('intensityOut').textContent = `${Math.round(state.intensity * 100)}%`;

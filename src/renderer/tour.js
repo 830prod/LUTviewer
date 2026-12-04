@@ -50,7 +50,7 @@
       section: 'library',
       face: 'wink',
       title: 'Pick a look',
-      text: 'Click any thumbnail, or flip through them with the ↑ ↓ arrow keys. Press F to favorite the ones you love.',
+      text: 'Click any thumbnail, or move around the grid with the arrow keys while your clip keeps playing up top. Press F to favorite the ones you love.',
     },
     {
       target: '.transport',

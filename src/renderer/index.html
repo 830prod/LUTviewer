@@ -36,9 +36,8 @@
     </div>
   </div>
 
-  <main>
-    <!-- Preview -->
-    <section class="viewer">
+  <!-- Preview: pinned at the top while the panels and library scroll underneath -->
+  <section class="viewer" id="viewer">
       <div class="stage" id="stage">
         <canvas id="view"></canvas>
         <div class="stage-badge" id="sourceBadge">Test chart</div>
@@ -62,8 +61,14 @@
           <svg viewBox="0 0 20 20"><path d="M3 6.5V15a1.5 1.5 0 001.5 1.5h11A1.5 1.5 0 0017 15V8a1.5 1.5 0 00-1.5-1.5H10L8.5 4.5h-4A1.5 1.5 0 003 6v.5z"/></svg>
         </button>
       </div>
-      <div class="source-name" id="sourceName">Drop footage anywhere to preview it</div>
-    </section>
+      <div class="viewer-meta">
+        <div class="source-name" id="sourceName">Drop footage anywhere to preview it</div>
+        <button class="active-badge" id="activeBadge" title="Jump to this LUT in the library" hidden></button>
+      </div>
+  </section>
+  <div class="resizer" id="resizer" role="separator" aria-orientation="horizontal" aria-label="Resize preview" title="Drag to resize the preview · double-click to reset"><i></i></div>
+
+  <main>
 
     <!-- Camera conversion -->
     <details class="panel section" data-section="camera" open>

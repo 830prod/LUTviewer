@@ -44,6 +44,7 @@ Shooting log? Tell LUTviewer your camera and it converts the footage to Rec.709 
 - 🎞 **Every LUT at once.** A live thumbnail grid shows each LUT in your library on the current frame, and it updates as you scrub.
 - 📷 **Log → Rec.709 built in.** Pick your camera and LUTviewer handles the conversion. No conversion LUTs to hunt down.
 - 🌗 **Light & dark mode.** Match macOS, or pick Light or Dark. The whole app and its Dock icon switch together (sun / moon button in the title bar, or *View → Appearance*).
+- 📌 **Preview stays put.** The video is pinned at the top while you scroll through hundreds of LUTs, with a sticky search bar, an active-LUT badge, and a drag handle to resize the preview.
 - 🧭 **Side panel.** Docks to the edge of your screen and can float above Premiere, Resolve or Final Cut.
 - 📂 **Drag & drop everything.** Drop in `.cube` / `.3dl` files or whole LUT-pack folders once and they're saved in your library. Drop footage on the window, the Dock icon, or use **Open With**.
 - ↔️ **Before / after split.** Drag the wipe across the frame, or hold <kbd>\\</kbd> to see the image without the LUT.
@@ -101,7 +102,9 @@ LUTviewer guesses the type from the file name (anything mentioning S-Log, C-Log,
 
 | Key | Action |
 | --- | --- |
-| <kbd>↑</kbd> <kbd>↓</kbd> / <kbd>←</kbd> <kbd>→</kbd> | Previous / next LUT |
+| <kbd>←</kbd> <kbd>→</kbd> | Previous / next LUT along the row |
+| <kbd>↑</kbd> <kbd>↓</kbd> | LUT above / below in the grid (also works while typing in Search) |
+| <kbd>⇧</kbd> + arrows | Step through LUTs one by one, in list order |
 | <kbd>Space</kbd> | Play / pause |
 | <kbd>S</kbd> | Toggle before / after split |
 | hold <kbd>\\</kbd> | Show without LUT |
